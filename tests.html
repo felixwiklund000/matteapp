@@ -255,6 +255,18 @@ pre{white-space:pre-wrap;word-break:break-word}
     log(['S','P','R'].every(k=>C.WORK_TEXT[k] && C.WORK_TEXT[k].exam),'Texterna för papper och prov finns');
   }
 
+  /* ---------- Skrivuppgifter av ---------- */
+  {
+    C.setHeadOnly(true);
+    let bad=0, aKept=0;
+    for(const ch of C.BOOK_LEVELS) for(const t of C.makeRound(C.chapterTypes(ch),10)) if(!C.headOk(t)) bad++;
+    for(const s of C.GSECS){ const t=C.guideTask({s:s.id,c:'A',k:C.LADDER[s.id].A[0][0],why:'fokus'}); if(!C.headOk(t)) bad++; if(t.g&&t.g.c==='A') aKept++; }
+    C.setHeadOnly(false);
+    log(bad===0,'Skrivuppgifter av: rundor och guiden ger bara uppgifter som går att lösa i huvudet',bad+' fel');
+    log(aKept===C.GSECS.length,'Skrivuppgifter av: A-frågorna finns kvar i alla avsnitt');
+    const t=C.makeRound(['pq'],5); log(t.every(x=>x.type==='pq'),'Skrivuppgifter på: allt som vanligt');
+  }
+
   /* ---------- Guiden ---------- */
   {
     const D=C.GDAY, now=Date.parse('2026-11-04T12:00:00');

@@ -4161,6 +4161,22 @@ function reviveTask(t){
   return t;
 }
 // n uppgifter. undCount av dem (aldrig den första) blir förståelseuppgifter.
+/* ---------- Skrivuppgifter av: bara sådant som går att lösa i huvudet ----------
+   HEAD_ONLY sätts av appen (en funktion, så att den alltid läser spelarens val).
+   En uppgift går i huvudet om den är en förståelsefråga, ett flerval/ordna-steg
+   eller en räkneuppgift som workOf() märker S. A-frågorna finns kvar, men som
+   resonemang och flerval i stället för långa uträkningar. */
+let HEAD_ONLY=()=>false;
+function setHeadOnly(f){ HEAD_ONLY = typeof f==='function' ? f : ()=>!!f; }
+const headOk = t => !!t.und || t.answer.kind!=='num' || workOf(t)==='S';
+// Först samma typ, sedan de andra typerna i listan. Hittas inget: den som kräver minst skrivande.
+function genHead(id,alt=[]){
+  let soft=null, t;
+  for(const x of [id,...shuffle(alt.filter(a=>a!==id))]){
+    for(let i=0;i<12;i++){ t=generate(x); if(headOk(t)) return t; if(!soft && workOf(t)!=='R') soft=t; }
+  }
+  return soft||t;
+}
 function makeRound(typeIds,n=10,undIds=[],undCount=0){
   const slots=new Set(); if(undIds.length && typeIds.length) while(slots.size<Math.min(undCount,n-1)) slots.add(ri(1,n-1));
   const out=[]; let pool=[], upool=[];
@@ -4170,7 +4186,7 @@ function makeRound(typeIds,n=10,undIds=[],undCount=0){
     if(slots.has(i)){ if(!upool.length) upool=shuffle(undIds); id=upool.pop(); }
     else { if(!pool.length) pool=shuffle(ids); id=pool.pop(); }
     let t, tries=0;
-    do{ t=generate(id); tries++; } while(tries<8 && out.some(o=>o.prompt===t.prompt && o.fig===t.fig && JSON.stringify(o.lines)===JSON.stringify(t.lines)));
+    do{ t=HEAD_ONLY() ? genHead(id, slots.has(i)?undIds:ids) : generate(id); tries++; } while(tries<8 && out.some(o=>o.prompt===t.prompt && o.fig===t.fig && JSON.stringify(o.lines)===JSON.stringify(t.lines)));
     out.push(t);
   }
   return out;
@@ -5631,7 +5647,7 @@ const MEDALS=['Ingen medalj','Brons','Silver','Guld','Diamant'];
 const starsFor = c => c>=9?3:c>=8?2:c>=6?1:0;
 function freshState(){
   return {v:2, level:1, passed:{}, best:{}, low:{level:0,count:0}, rounds:0, answered:0, correct:0, bestStreak:0, totalTime:0, types:{}, history:[],
-    xp:0, insights:0, insightsEarned:0, hintsUsed:0, stars:{}, und:{}, cards:{}, worldLast:{}, read:{}, chal:{}, secBest:{}, timed:false, guide:guideState(null),
+    xp:0, insights:0, insightsEarned:0, hintsUsed:0, stars:{}, und:{}, cards:{}, worldLast:{}, read:{}, chal:{}, secBest:{}, timed:false, paper:true, guide:guideState(null),
     skin:{owned:['standard'], active:'standard'},
     black:{unlocked:false, beaten:false, name:'', theme:false, lessons:{}, attempts:0, unlockedAt:0}};
 }
@@ -6021,11 +6037,26 @@ function guidePlan(G0,now,opts={}){
 }
 // Skapar en uppgift ur en plan-rad
 function genAt(id,diffs){ let t; for(let i=0;i<60;i++){ t=generate(id); if(diffs.includes(t.diff)) return t; } return t; }
+// Skrivuppgifter av: en uppgift ur samma nivå som går i huvudet, annars en förståelsefråga ur samma avsnitt
+function headFromCell(sp){
+  const pool=poolOf(sp.s,sp.c), first=pool.find(e=>e[0]===sp.k);
+  for(const [id,ds] of [...(first?[first]:[]),...shuffle(pool)]){
+    for(let i=0;i<10;i++){ const t=genAt(id,ds); if(ds.includes(t.diff) && headOk(t)) return t; }
+  }
+  const us=LADDER[sp.s].U; let u;
+  for(let i=0;i<20;i++){ u=generate(pick(us)); if(sp.c!=='A' || u.diff>=2) break; }
+  return u;
+}
 function guideTask(sp,avoid=[]){
   let t;
   for(let tries=0;tries<8;tries++){
-    if(sp.c==='X'){ const q=CHALLENGES.find(q=>q.id===sp.k); t=challengeTask(q); break; }
+    if(sp.c==='X'){
+      let q=CHALLENGES.find(q=>q.id===sp.k);
+      if(HEAD_ONLY() && !q.options){ const mcs=CHALLENGES.filter(x=>x.options), same=mcs.filter(x=>LADDER[sp.s].X.includes(x.id)); q=pick(same.length?same:mcs); }
+      t=challengeTask(q); break;
+    }
     if(sp.c==='U') t=generate(sp.k);
+    else if(HEAD_ONLY()) t=headFromCell(sp);
     else { const ent=poolOf(sp.s,sp.c).find(e=>e[0]===sp.k) || pick(poolOf(sp.s,sp.c)); t=genAt(ent[0],ent[1]); }
     if(!avoid.some(o=>o.prompt===t.prompt && JSON.stringify(o.lines)===JSON.stringify(t.lines))) break;
   }
@@ -6082,7 +6113,7 @@ function examResult(kind,right){
 
 root.Core={Frac,F,Poly,parseNum,parseList,check,answerString,generate,makeRound,reviveTask,TYPES,LEVELS,typesFor,undTypesFor,levelInfo,timeFor,setRandom,sameVals,
   UND,CARDS,RARITY,MEDALS,WORLDS,RUST_DAYS,DAY,starsFor,LESSONS,LEARN,BOOK_LEVELS,approxVals,BOOK,chapterTypes,allBookTypes,bookSection,
-  WORK,workOf,WORK_TEXT,LADDER,GSECS,GCHAPS,CELLS,CELL_NAME,GRADES,KAP_N,KAP_PASS,SLUT_N,SLUT_PASS,MAST_N,MAST_PASS,GDAY,cellOfTask,errKey,guideState,guideLog,cellStat,guideModel,guideSnap,guidePlan,guideTask,guideAdapt,examResult,gradeOf,kapOk,slutUnlocked,mastUnlocked,poolOf,chalSec,dayKey,decimalsAsked,methodFor,CHALLENGES,challengeTask,challengesOf,BLACK_LEVELS,BOSS_INSIGHTS,blackRequirements,bossReady,blackStatus,freshState,migrate,forstadd,cardsOfWorld,medalInfo,provGrade,isRusty,rustyWorlds,playerLevel};
+  WORK,workOf,WORK_TEXT,setHeadOnly,headOk,LADDER,GSECS,GCHAPS,CELLS,CELL_NAME,GRADES,KAP_N,KAP_PASS,SLUT_N,SLUT_PASS,MAST_N,MAST_PASS,GDAY,cellOfTask,errKey,guideState,guideLog,cellStat,guideModel,guideSnap,guidePlan,guideTask,guideAdapt,examResult,gradeOf,kapOk,slutUnlocked,mastUnlocked,poolOf,chalSec,dayKey,decimalsAsked,methodFor,CHALLENGES,challengeTask,challengesOf,BLACK_LEVELS,BOSS_INSIGHTS,blackRequirements,bossReady,blackStatus,freshState,migrate,forstadd,cardsOfWorld,medalInfo,provGrade,isRusty,rustyWorlds,playerLevel};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 
@@ -6119,6 +6150,7 @@ function load(key){ try{ return C.migrate(JSON.parse(localStorage.getItem(key)))
 let onSaved=null;   // sätts av kontodelen: molnsparning efter varje lokal sparning
 function save(){ try{ localStorage.setItem(storeKey,JSON.stringify(S)); }catch(e){} if(onSaved && storeKey===STORE) onSaved(); }
 let S=load(STORE);
+C.setHeadOnly(()=>S && S.paper===false);   // läser alltid det aktuella valet
 save(); // sparar uppgraderingen, gamla fält behålls
 
 /* ---------- Utseenden ---------- */
@@ -7287,10 +7319,13 @@ function renderTopic(){
    med mode 'level' på nivå 21–25.
    ===================================================================== */
 function timeToggleHTML(){
-  return `<div class="timetoggle"><span><b>⏱ Tidspress</b><small>${S.timed?'På: uppgifterna har en klocka. Problemlösning, tillämpningar och miniräknaruppgifter har aldrig tidspress.':'Av: ta den tid du behöver. Slå på när du vill träna snabbhet.'}</small></span><button class="tt-btn${S.timed?' on':''}" data-timed aria-pressed="${S.timed}">${S.timed?'På':'Av'}</button></div>`;
+  return `<div class="timetoggle"><span><b>✍️ Skrivuppgifter</b><small>${S.paper!==false?'På: även uppgifter där du skriver uträkningen på papper.':'Av: bara uppgifter som går att lösa i huvudet. A-frågorna finns kvar, som resonemang och flerval i stället för långa uträkningar.'}</small></span><button class="tt-btn${S.paper!==false?' on':''}" data-paper aria-pressed="${S.paper!==false}">${S.paper!==false?'På':'Av'}</button></div>
+  <div class="timetoggle"><span><b>⏱ Tidspress</b><small>${S.timed?'På: uppgifterna har en klocka. Problemlösning, tillämpningar och miniräknaruppgifter har aldrig tidspress.':'Av: ta den tid du behöver. Slå på när du vill träna snabbhet.'}</small></span><button class="tt-btn${S.timed?' on':''}" data-timed aria-pressed="${S.timed}">${S.timed?'På':'Av'}</button></div>`;
 }
 function bindTimeToggle(root){
   root.querySelectorAll('[data-timed]').forEach(b=>b.onclick=()=>{ S.timed=!S.timed; save(); root.innerHTML=timeToggleHTML(); bindTimeToggle(root); });
+  root.querySelectorAll('[data-paper]').forEach(b=>b.onclick=()=>{ S.paper=S.paper===false; save(); root.innerHTML=timeToggleHTML(); bindTimeToggle(root);
+    if($('#s-guide') && !$('#s-guide').classList.contains('hidden')) renderGuide(); });
 }
 function startSection(id){
   if(id==='mix2') return startRun({mode:'section', level:21, ids:id, sec:{id, title:'Blandade övningar 2'}, tasks:C.makeRound(C.allBookTypes(),10)});
