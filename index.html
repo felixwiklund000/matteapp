@@ -987,6 +987,8 @@ svg{stroke-width:2.4}
 .rusttag{color:var(--rustc);font-weight:900}
 .stars,.bigstars{color:var(--yellow)}
 /* Medaljerna: runda brickor i brons, silver, guld och diamant */
+.btn.weakbtn{min-height:64px}
+.btn.weakbtn small{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:700;opacity:.9}
 .mdl{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:900 .8rem/1 var(--num);color:#fff;vertical-align:middle;letter-spacing:0;border:0}
 .mdl.m0{background:none;border:2px dashed var(--line-deep)}
 .mdl.m1{background:#D9893F;box-shadow:0 3px 0 #A9632A}
@@ -1087,6 +1089,7 @@ svg{stroke-width:2.4}
   <div id="home-special"></div>
   <div id="home-resume"></div>
   <button class="btn primary playbtn" id="b-continue"></button>
+  <button class="btn primary weakbtn hidden" id="b-weak"></button>
   <button class="guidecard" id="b-guide"></button>
   <div id="home-timed"></div>
   <div class="actions">
@@ -6786,6 +6789,7 @@ function renderHome(){
   $('#b-book').innerHTML=act(ICON.chapter,'Kapitel 2 i boken',nSec?`${nSec} av ${allSecs.length} avsnitt övade · 2.1–2.5`:'Samma avsnitt som i boken, 2.1–2.5');
   $('#home-timed').innerHTML=timeToggleHTML(); bindTimeToggle($('#home-timed'));
   $('#b-guide').innerHTML=guideHomeHTML();
+  renderWeakBtn();
   const nRead=Object.values(C.LEARN).flat().filter(t=>S.read[t.id]).length, nTopics=Object.values(C.LEARN).flat().length;
   $('#b-learn').innerHTML=act(ICON.book,'Lär dig',nRead?`${nRead} av ${nTopics} avsnitt lästa · fungerar offline`:'Läs på i lugn och ro, även offline');
   $('#b-worlds').innerHTML=act(ICON.map,'Världar','Medaljer och nivåer');
@@ -6809,6 +6813,26 @@ $('#b-stats').onclick=()=>show('stats');
 $('#b-learn').onclick=()=>show('learn');
 $('#b-book').onclick=()=>show('book');
 $('#b-guide').onclick=()=>show('guide');
+/* ----- Träna mina svagheter: en knapp, inga val ----- */
+// Typer med stegvis variant: de svåra uppgifterna tränas ett steg i taget
+const STEP_OF={pq:'s-pq','pq-dela':'s-pq',abc:'s-pq','b-pqdec':'s-pq','rot-bygg':'s-rotbygg','rot-andra':'s-rotbygg',
+  'b-kvrot':'s-tvalos','b-potek':'s-tvalos','ins-kvad':'s-insneg','ins-los':'s-insneg','fn-ka':'s-insneg',
+  'b-lgdef':'s-lgekv','b-lglag':'s-lgekv','b-kol14':'s-halv','b-ranta':'s-halv'};
+// De svagaste räknetyperna: minst 3 försök, lägst andel rätt först
+function weakTypes(){
+  return Object.entries(S.types).filter(([id,v])=>C.TYPES[id] && !C.TYPES[id].und && !C.TYPES[id].special && v.n>=3 && v.c/v.n<0.75)
+    .sort((a,b)=>a[1].c/a[1].n-b[1].c/b[1].n).slice(0,5).map(([id])=>id);
+}
+function renderWeakBtn(){
+  const w=weakTypes(), b=$('#b-weak');
+  b.classList.toggle('hidden',!w.length);
+  if(w.length) b.innerHTML=`Träna mina svagheter<small>${esc(w.slice(0,3).map(id=>C.TYPES[id].name).join(' · '))}</small>`;
+}
+$('#b-weak').onclick=()=>{
+  const w=weakTypes(); if(!w.length) return;
+  const ids=[...new Set(w.flatMap(id=>STEP_OF[id]?[STEP_OF[id],id]:[id]))];
+  startRound('practice',C.TYPES[w[0]].level,ids);
+};
 $('#b-chal').onclick=()=>show('chal');
 
 /* ---------- Världar ---------- */
