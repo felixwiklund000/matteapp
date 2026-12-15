@@ -3167,13 +3167,13 @@ def('b-grafformel',25,'Från graf till formel',()=>{
 // Kapitel 2 som i boken: avsnitt, sidor och vilka uppgiftstyper de övar
 const BOOK=[
   {n:21, title:'2.1 Andragradsekvationer', page:88, sections:[
-    {id:'s211', title:'Enkla andragradsekvationer', page:88, types:['b-kvrot','b-nollprod','rot-faktor'], learn:'l21-kvrot'},
-    {id:'s212', title:'En lösningsformel', page:92, types:['pq','pq-dela','b-pqdec'], learn:'l4-pq'},
+    {id:'s211', title:'Enkla andragradsekvationer', page:88, types:['b-kvrot','b-nollprod','rot-faktor','s-tvalos'], learn:'l21-kvrot'},
+    {id:'s212', title:'En lösningsformel', page:92, types:['pq','pq-dela','b-pqdec','s-pq'], learn:'l4-pq'},
     {id:'s213', title:'Mer om andragradsekvationer', page:95, types:['b-omskriv','b-antal','pq-dela'], learn:'l21-mer'},
     {id:'s214', title:'Tillämpningar och problemlösning', page:100, types:['b-problem','b-ord'], learn:'l21-problem'},
-    {id:'s215', title:'Samband mellan rötter och koefficienter', page:102, types:['rot-bygg','rot-andra','elever'], learn:'l21-samband'}]},
+    {id:'s215', title:'Samband mellan rötter och koefficienter', page:102, types:['rot-bygg','rot-andra','elever','s-rotbygg'], learn:'l21-samband'}]},
   {n:22, title:'2.2 Andragradsfunktioner', page:103, sections:[
-    {id:'s221', title:'Repetition av skrivsättet f(x)', page:103, types:['ins-kvad','ins-los','fn-ka','fn-ff','k-kvad'], learn:'l6-ka'},
+    {id:'s221', title:'Repetition av skrivsättet f(x)', page:103, types:['ins-kvad','ins-los','fn-ka','fn-ff','k-kvad','s-insneg'], learn:'l6-ka'},
     {id:'s222', title:'Andragradsfunktionens graf', page:108, types:['b-sym','b-grafsym','graf-skar','df-graf'], learn:'l22-graf'},
     {id:'s223', title:'Största eller minsta värde', page:113, types:['b-extrem','b-param','mod-max'], learn:'l22-extrem'},
     {id:'s224', title:'Rektanglar med en given omkrets', page:118, types:['b-rekt'], learn:'l22-rekt'},
@@ -3183,9 +3183,9 @@ const BOOK=[
     {id:'s232', title:'Exponentialfunktioner', page:126, types:['b-exp','b-procent'], learn:'l23-exp'}]},
   {n:24, title:'2.4 Logaritmer', page:131, sections:[
     {id:'s241', title:'Exponentialekvationer och logaritmer', page:131, types:['b-lg','b-10x'], learn:'l24-lg'},
-    {id:'s242', title:'Mer om logaritmer', page:133, types:['b-lgdef','b-lglag'], learn:'l24-lag'},
+    {id:'s242', title:'Mer om logaritmer', page:133, types:['b-lgdef','b-lglag','s-lgekv'], learn:'l24-lag'},
     {id:'s243', title:'Exponential- och potensekvationer', page:136, types:['b-expvspot','b-expek'], learn:'l24-ekv'},
-    {id:'s244', title:'Tillämpningar och problemlösning', page:141, types:['b-ranta','b-kol14'], learn:'l24-tillamp'}]},
+    {id:'s244', title:'Tillämpningar och problemlösning', page:141, types:['b-ranta','b-kol14','s-halv'], learn:'l24-tillamp'}]},
   {n:25, title:'2.5 Regressionsanalys', page:148, sections:[
     {id:'s251', title:'Regressionsanalys med olika modeller', page:148, types:['b-regtyp','b-regmodell'], learn:'l25-reg'},
     {id:'s252', title:'Från graf till formel', page:152, types:['b-grafformel'], learn:'l25-graf'}]}
@@ -5837,6 +5837,119 @@ def('a-252',25,'A-nivå: andragradsfunktion ur nollställen',()=>{
     verify:()=>a*x0*x0+b*x0+c===y0 && a*r1*r1+b*r1+c===0 && a*r2*r2+b*r2+c===0};
 });
 
+/* ---------- Stegvisa uppgifter: ett steg i taget ----------
+   Samma räkning som en vanlig uppgift, men uppdelad i delsvar. Varje steg
+   rättas för sig, så att det syns exakt var det går fel (tecken, ±, p/2 ...).
+   Hela uppgiften är rätt först när alla steg är rätt. */
+def('s-pq',21,'pq-formeln steg för steg',()=>{
+  const r1=nzi(-9,9); let r2; do r2=nzi(-9,9); while(r2===r1 || r1+r2===0);
+  const a=pick([1,1,1,2,3,-1]), p=-(r1+r2), q=r1*r2, h=F(-p,2), D=h.mul(h).sub(q), s=F(Math.abs(r1-r2),2);
+  const parts=[];
+  if(a!==1) parts.push({prompt:`Steg 1: Dela alla termer med $${a}$. Vilka blir $p$ och $q$? Ange $p$ först.`,
+    answer:num([p,q],`p = ${p},\\ q = ${q}`,{ordered:true,hint:'Två tal: p; q'}),
+    errors:[{values:[a*p,a*q], msg:`Du har inte delat med $${a}$. pq-formeln kräver att $x^2$ står ensamt.`},{values:[-p,q], msg:'Kolla tecknet på $p$: det är koefficienten framför $x$, med sitt tecken.'}]});
+  const k=a!==1?2:1;
+  parts.push({prompt:`Steg ${k}: Vad är $-\\frac{p}{2}$?`,
+    answer:num([h],`-\\frac{p}{2} = ${T(h)}`),
+    errors:[{values:[h.neg()], msg:`Tecknet: $p = ${p}$, så $-\\frac{p}{2} = -\\frac{${P(p)}}{2} = ${T(h)}$.`},{values:[F(-p)], msg:'Glöm inte att dela med $2$.'}]});
+  parts.push({prompt:`Steg ${k+1}: Vad blir talet under rottecknet, $\\left(\\frac{p}{2}\\right)^2 - q$?`,
+    answer:num([D],`\\left(\\frac{p}{2}\\right)^2 - q = ${T(D)}`),
+    errors:[{values:[h.mul(h).add(q)], msg:`Det är minus $q$, och $q = ${q}$. Då blir det $${T(h.mul(h))}${plus(-q)}$.`},{values:[F(p*p-q)], msg:'Halvera $p$ först, kvadrera sedan.'}]});
+  parts.push({prompt:`Steg ${k+2}: Lös ekvationen. Skriv båda lösningarna.`,
+    answer:num([r1,r2],`x_1 = ${r1},\\ x_2 = ${r2}`),
+    errors:[{values:[h.add(s)], msg:'Det finns två lösningar: $\\pm$ ger en med plus och en med minus.'},{values:[-r1,-r2], msg:'Tecknen har bytt plats. Kontrollera $-\\frac{p}{2}$ igen.'}]});
+  const eq = a===1 ? poly([1,p,q]) : poly([a,a*p,a*q]);
+  return {diff:a===1?(p%2?2:1):(a<0?3:2), prompt:`Lös ekvationen $${eq} = 0$ steg för steg.`, parts,
+    steps:[a!==1?`Dela med $${a}$: $${poly([1,p,q])} = 0$, så $p = ${p}$ och $q = ${q}$.`:`$p = ${p}$ och $q = ${q}$.`,
+      `$-\\frac{p}{2} = ${T(h)}$ och $\\left(\\frac{p}{2}\\right)^2 - q = ${T(h.mul(h))}${plus(-q)} = ${T(D)}$`,
+      `$x = ${T(h)} \\pm \\sqrt{${T(D)}} = ${T(h)} \\pm ${T(s)}$, alltså $x_1 = ${r1}$ och $x_2 = ${r2}$`,
+      `Kontroll: $x = ${r1}$ ger $${subsTex([1,p,q],r1)} = 0$ ✓`],
+    verify:()=>D.eq(s.mul(s)) && h.add(s).eq(F(Math.max(r1,r2))) && h.sub(s).eq(F(Math.min(r1,r2)))};
+});
+def('s-rotbygg',21,'Ekvation ur rötter steg för steg',()=>{
+  const r1=nzi(-9,9); let r2; do r2=nzi(-9,9); while(r2===r1);
+  const S=r1+r2, Pr=r1*r2;
+  if(S===0) return null;
+  return {diff:(r1<0||r2<0)?2:1, prompt:`En ekvation $x^2 + bx + c = 0$ har rötterna $x = ${r1}$ och $x = ${r2}$. Bestäm $b$ och $c$ steg för steg.`,
+    parts:[
+      {prompt:'Steg 1: Vad är summan av rötterna?', answer:num([S],`${r1}${plus(r2)} = ${S}`), errors:[{values:[-S], msg:'Här efterfrågas bara summan, med rötternas egna tecken.'}]},
+      {prompt:'Steg 2: Vad är produkten av rötterna?', answer:num([Pr],`${P(r1)}\\cdot ${P(r2)} = ${Pr}`), errors:[{values:[-Pr], msg:'Minus gånger minus blir plus, minus gånger plus blir minus.'}]},
+      {prompt:'Steg 3: Ange $b$ och $c$, $b$ först. Tänk på att $b = -(x_1 + x_2)$ och $c = x_1x_2$.', answer:num([-S,Pr],`b = ${-S},\\ c = ${Pr}`,{ordered:true,hint:'Två tal: b; c'}),
+        errors:[{values:[S,Pr], msg:`$b$ är minus summan: $(x - ${P(r1)})(x - ${P(r2)})$ ger $-(${S})x$.`},{values:[-S,-Pr], msg:'$c$ är produkten själv, utan teckenbyte.'}]},
+    ],
+    steps:[`Summan: $${r1}${plus(r2)} = ${S}$. Produkten: $${P(r1)}\\cdot ${P(r2)} = ${Pr}$.`,`$(x${plus(-r1)})(x${plus(-r2)}) = x^2 - (${S})x + (${Pr})$`,`Alltså $b = ${-S}$ och $c = ${Pr}$: $${poly([1,-S,Pr])} = 0$`,`Kontroll: $x = ${r2}$ ger $${subsTex([1,-S,Pr],r2)} = 0$ ✓`],
+    verify:()=>r1*r1-S*r1+Pr===0 && r2*r2-S*r2+Pr===0};
+});
+def('s-tvalos',21,'Hur många lösningar? Sedan lös',()=>{
+  const v=ri(0,3);
+  let eq, sols, n, why, diff;
+  if(v===0){ const k=ri(2,12); eq=`x^2 = ${k*k}`; sols=[k,-k]; n=2; why=`Både $${k}$ och $-${k}$ ger $${k*k}$ i kvadrat.`; diff=1; }
+  else if(v===1){ const a=nzi(-6,6), k=ri(1,9); eq=`(${poly([1,-a])})^2 = ${k*k}`; sols=[a+k,a-k]; n=2; why=`Parentesen kan vara $${k}$ eller $-${k}$.`; diff=2; }
+  else if(v===2){ const s=ri(2,5), e=pick([3,5]); if(s**e>3200) return null; eq=`x^{${e}} = ${s**e}`; sols=[s]; n=1; why=`Udda exponent: $(-${s})^{${e}}$ är negativt, så bara $${s}$ fungerar.`; diff=1; }
+  else { const s=ri(2,5), e=pick([2,4]); eq=`x^{${e}} = ${s**e}`; sols=[s,-s]; n=2; why=`Jämn exponent: både $${s}$ och $-${s}$ ger $${s**e}$.`; diff=2; }
+  return {diff, prompt:`Ekvationen $${eq}$.`,
+    parts:[
+      {prompt:'Steg 1: Hur många reella lösningar har ekvationen?', answer:mcFixed([{t:'Ingen',ok:false,msg:why},{t:'En',ok:n===1,msg:n===1?null:why},{t:'Två',ok:n===2,msg:n===2?null:why}])},
+      {prompt:n===2?'Steg 2: Lös ekvationen. Skriv båda lösningarna.':'Steg 2: Lös ekvationen.', answer:num(sols,n===2?`x_1 = ${sols[0]},\\ x_2 = ${sols[1]}`:`x = ${sols[0]}`),
+        errors:n===2?[{values:[sols[0]], msg:'Det finns två lösningar. Glöm inte den negativa.'}]:[{values:[sols[0],-sols[0]], msg:why}]},
+    ],
+    steps:[why, n===2?'Skriv därför två svar, med ; emellan.':'Därför finns bara en lösning.', `Svar: $${sols.map((x,i)=>sols.length>1?`x_${i+1} = ${x}`:`x = ${x}`).join(',\\ ')}$`, `Kontroll: sätt in $x = ${sols[sols.length-1]}$ i $${eq}$ ✓`],
+    verify:()=>sols.length===n};
+});
+def('s-insneg',22,'Insättning med negativt tal steg för steg',()=>{
+  const a=nzi(-3,4), b=nzi(-7,7), c=ri(-9,9), k=ri(2,6), x=-k, sq_=k*k, bx=b*x, tot=a*sq_+bx+c;
+  return {diff:Math.abs(a)>1?2:1, prompt:`$f(x) = ${poly([a,b,c])}$. Beräkna $f(${x})$ steg för steg.`,
+    parts:[
+      {prompt:`Steg 1: Vad är $(${x})^2$?`, answer:num([sq_],`(${x})^2 = ${sq_}`), errors:[{values:[-sq_], msg:`Hela talet $${x}$ kvadreras, minustecknet också: $(${x})\\cdot(${x}) = ${sq_}$.`}]},
+      {prompt:`Steg 2: Vad är $${b}\\cdot(${x})$?`, answer:num([bx],`${b}\\cdot(${x}) = ${bx}`), errors:[{values:[-bx], msg:'Teckenregeln: lika tecken ger plus, olika tecken ger minus.'}]},
+      {prompt:`Steg 3: Vad blir $f(${x})$?`, answer:num([tot],`f(${x}) = ${tot}`), errors:[{values:[-a*sq_+bx+c], msg:`$${a}\\cdot ${sq_} = ${a*sq_}$. Kvadraten är positiv, tecknet kommer från $${a}$.`},{values:[a*sq_-bx+c], msg:`Kolla tecknet på $${b}\\cdot(${x})$.`}]},
+    ],
+    steps:[`$(${x})^2 = ${sq_}$`,`$${b}\\cdot(${x}) = ${bx}$`,`$f(${x}) = ${a}\\cdot ${sq_}${plus(bx)}${plus(c)} = ${tot}$`,`Kontroll: $${subsTex([a,b,c],x)} = ${tot}$ ✓`],
+    verify:()=>a*x*x+b*x+c===tot};
+});
+def('s-lgekv',24,'lg-ekvationer steg för steg',()=>{
+  if(rand()<0.55){
+    const m=pick([2,4,5,8,20,25,50]), n=ri(1,4), inside=10**n, x=F(inside,m);
+    if(x.d>8) return null;
+    return {diff:1, prompt:`Lös ekvationen $\\lg ${m}x = ${n}$ steg för steg.`,
+      parts:[
+        {prompt:`Steg 1: Skriv utan lg. Vad är $${m}x$?`, answer:num([inside],`${m}x = 10^{${n}} = ${inside}`), errors:[{values:[n], msg:`$\\lg ${m}x = ${n}$ betyder att $10^{${n}} = ${m}x$.`},{values:[10*n], msg:`$10^{${n}}$ är tio upphöjt till $${n}$, inte tio gånger $${n}$.`}]},
+        {prompt:'Steg 2: Vad är $x$?', answer:num([x],`x = ${T(x)}`), errors:[{values:[inside*m], msg:`Dela med $${m}$, gånga inte.`}]},
+      ],
+      steps:[`Definitionen: $\\lg y = ${n}$ betyder $y = 10^{${n}}$`,`$${m}x = ${inside}$`,`$x = \\frac{${inside}}{${m}} = ${T(x)}$`,`Kontroll: $${m}\\cdot ${T(x)} = ${inside}$ och $\\lg ${inside} = ${n}$ ✓`],
+      verify:()=>x.mul(m).eq(F(inside))};
+  }
+  const c=ri(2,12), a=c*c;
+  return {diff:2, prompt:`Lös ekvationen $2\\lg x = \\lg ${a}$ steg för steg.`,
+    parts:[
+      {prompt:'Steg 1: Logaritmlagen ger $2\\lg x = \\lg x^2$. Vad är $x^2$?', answer:num([a],`x^2 = ${a}`), errors:[{values:[F(a,2)], msg:'Tvåan blir en exponent: $2\\lg x = \\lg x^2$. Det är $x^2$ som är lika med talet.'}]},
+      {prompt:'Steg 2: Vilka $x$ löser den ursprungliga ekvationen?', answer:num([c],`x = ${c}`), errors:[{values:[c,-c], msg:`$x = -${c}$ ger $\\lg(-${c})$, som inte finns. Bara den positiva lösningen gäller.`}]},
+    ],
+    steps:['Logaritmlagen: $2\\lg x = \\lg x^2$',`$\\lg x^2 = \\lg ${a}$ ger $x^2 = ${a}$`,`$x = \\pm ${c}$, men $\\lg x$ kräver $x > 0$. Alltså $x = ${c}$.`,`Kontroll: $2\\lg ${c} = \\lg ${a}$ ✓`],
+    verify:()=>c*c===a};
+});
+def('s-halv',24,'Halveringstid steg för steg',()=>{
+  const T0=pick([2,3,4,5,6,8,10,12]), k=ri(2,5), t=T0*k, M=pick([64,128,320,640,800,960,1600]), rest=M/2**k;
+  if(!Number.isInteger(rest*10)) return null;
+  const fac=0.5**k;
+  return {diff:k>3?2:1, prompt:`Ett ämne har halveringstiden $${T0}$ dygn. Från början finns $${M}$ mg. Hur mycket finns kvar efter $${t}$ dygn? Räkna steg för steg.`,
+    parts:[
+      {prompt:'Steg 1: Hur många halveringstider är det?', answer:num([k],`\\frac{${t}}{${T0}} = ${k}`), errors:[{values:[t], msg:`Dela tiden med halveringstiden: $\\frac{${t}}{${T0}}$.`}]},
+      {prompt:'Steg 2: Vilken faktor har mängden gångrats med? Svara som ett tal.', answer:num([parseNum(String(fac))],`0{,}5^{${k}} = ${dc(fac,6).replace(/0+$/,'').replace(/\{,\}$/,'')}`), errors:[{values:[parseNum(String(0.5*k))], msg:`$${k}$ halveringar efter varandra är $0{,}5^{${k}}$, inte $0{,}5\\cdot ${k}$.`}]},
+      {prompt:'Steg 3: Hur många mg finns kvar?', answer:num([parseNum(String(rest))],`${dd(rest)}\\text{ mg}`), errors:[{values:[parseNum(String(M-M*0.5*k>0?M-M*0.5*k:M/(2*k)))], msg:'Mängden halveras varje gång. Den minskar inte med lika mycket varje halveringstid.'}]},
+    ],
+    steps:[`$\\frac{${t}}{${T0}} = ${k}$ halveringstider`,`Faktorn är $0{,}5^{${k}}$`,`$${M}\\cdot 0{,}5^{${k}} = ${dd(rest)}$ mg`,`Kontroll: ${Array.from({length:k+1},(_,i)=>dd(M/2**i)).join(' → ')} mg ✓`],
+    verify:()=>Math.abs(M*fac-rest)<1e-9};
+});
+// Förklara mer för de stegvisa uppgifterna
+Object.assign(METHOD,{
+  's-pq':{topic:'l4-pq', how:['Står det ett tal framför $x^2$? Dela först alla termer med det.','Läs av $p$ och $q$ med sina tecken.','Räkna $-\\frac{p}{2}$ och $\\left(\\frac{p}{2}\\right)^2 - q$ var för sig, innan du sätter ihop.','$\\pm$ ger två lösningar: en med plus och en med minus.'], trap:'Att tappa ett minustecken i $-\\frac{p}{2}$ eller i $-q$.'},
+  's-rotbygg':{topic:'l21-samband', how:['Rötterna $x_1$ och $x_2$ ger $(x - x_1)(x - x_2) = 0$.','Multiplicerat blir det $x^2 - (x_1 + x_2)x + x_1x_2$.','Alltså är $b$ minus summan och $c$ produkten.'], trap:'Att glömma minustecknet: $b = -(x_1 + x_2)$.'},
+  's-tvalos':{topic:'l23-pot', how:['Fråga först: kan både ett positivt och ett negativt tal ge högerledet?','Kvadrat eller jämn exponent: två lösningar när högerledet är positivt.','Udda exponent: en lösning, med samma tecken som högerledet.'], trap:'Att bara skriva den positiva lösningen.'},
+  's-insneg':{topic:'l6-ka', how:['Sätt in talet med parentes: $(-3)^2$, inte $-3^2$.','Räkna varje term för sig, med tecken.','Lägg sist ihop termerna.'], trap:'Att $-3^2$ blir $-9$ i stället för att $(-3)^2 = 9$.'},
+  's-lgekv':{topic:'l24-lag', how:['$\\lg y = n$ betyder $y = 10^n$.','Logaritmlagen $p\\lg x = \\lg x^p$ flyttar en faktor till exponenten.','Kontrollera att det som logaritmeras är positivt.'], trap:'Att ta med en negativ lösning, där $\\lg$ inte finns.'},
+  's-halv':{topic:'l24-tillamp', how:['Antalet halveringar är tiden delat med halveringstiden.','Varje halvering gångrar mängden med $0{,}5$.','Kvar: startmängden gånger $0{,}5$ upphöjt till antalet halveringar.'], trap:'Att räkna linjärt, som om lika många mg försvinner varje gång.'},
+});
 // Förklara mer för A-nivåuppgifterna
 Object.assign(METHOD,{
   'a-211':{topic:'l21-kvrot', how:['Flytta allt till en sida så att högerledet blir $0$.','Bryt ut det som är gemensamt, även om det är en hel parentes.','Nollproduktmetoden: varje faktor ger en lösning.'], trap:'Att dela båda sidor med $x$ eller med en parentes. Då försvinner lösningen där den är noll.'},
@@ -6067,17 +6180,17 @@ function playerLevel(xp){ let l=1; while(xp>=150*l*l) l++; return {level:l, from
    Allt här är rena funktioner av sparat läge, så det går att testa.
    ===================================================================== */
 const LADDER={
-  s211:{E:[['b-kvrot',[1]],['b-nollprod',[1]],['rot-faktor',[1]]], C:[['b-kvrot',[2,3]],['b-nollprod',[2]],['rot-faktor',[2]]], A:[['a-211',[3]]],
+  s211:{E:[['b-kvrot',[1]],['b-nollprod',[1]],['rot-faktor',[1]],['s-tvalos',[1]]], C:[['b-kvrot',[2,3]],['s-tvalos',[2]],['b-nollprod',[2]],['rot-faktor',[2]]], A:[['a-211',[3]]],
         U:['u-varfor-nollprodukt','u-felet-delax','u-metod'], X:['c3a','c3c']},
-  s212:{E:[['pq',[1]]], C:[['pq',[2]],['pq-dela',[2,3]],['b-pqdec',[2]]], A:[['a-212',[3]]],
+  s212:{E:[['pq',[1]],['s-pq',[1]]], C:[['pq',[2]],['s-pq',[2,3]],['pq-dela',[2,3]],['b-pqdec',[2]]], A:[['a-212',[3]]],
         U:['u-varfor-dela','u-felet-pq','u-ordna-pq'], X:['c4b','c4c']},
   s213:{E:[['b-omskriv',[2]],['pq-dela',[2]]], C:[['b-antal',[2]],['pq-dela',[3]]], A:[['b-antal',[3]]],
         U:['u-forutsag-antal','u-tvavagar','u-metod','u-felet-kvadregel','u-felet-distributiv'], X:['c4a','c7a','c7c','c8a','c2a','c2b','c10a']},
   s214:{E:[['b-ord',[2]]], C:[['b-problem',[2]],['b-ord',[3]]], A:[['b-problem',[3]]],
         U:['u-rimlig'], X:['c10b']},
-  s215:{E:[['rot-bygg',[1]],['rot-andra',[2]]], C:[['rot-bygg',[2]],['elever',[2]]], A:[['elever',[3]]],
+  s215:{E:[['rot-bygg',[1]],['rot-andra',[2]],['s-rotbygg',[1]]], C:[['rot-bygg',[2]],['s-rotbygg',[2]],['elever',[2]]], A:[['elever',[3]]],
         U:['u-vieta','u-felet-faktorform'], X:['c3b']},
-  s221:{E:[['ins-kvad',[1,2]],['ins-los',[1]]], C:[['ins-los',[2]],['fn-ka',[2]],['fn-ff',[2]],['k-kvad',[1,2]]], A:[['a-221',[3]]],
+  s221:{E:[['ins-kvad',[1,2]],['ins-los',[1]],['s-insneg',[1]]], C:[['ins-los',[2]],['s-insneg',[2]],['fn-ka',[2]],['fn-ff',[2]],['k-kvad',[1,2]]], A:[['a-221',[3]]],
         U:['u-parentes','u-varfor-fx','u-felet-fka','u-felet-2a','u-varfor-k','u-ordna-k','u-ordna-fxk'], X:['c1a','c1b','c6a','c6b','c6c']},
   s222:{E:[['b-sym',[1]],['b-grafsym',[1]],['graf-skar',[1]],['df-graf',[1]]], C:[['b-sym',[2]],['df-graf',[2,3]]], A:[['a-222',[3]]],
         U:['u-koppla-kvad','u-varfor-skarning','u-fraga-dfvf','u-varfor-vf','u-varfor-prick'], X:['c1c','c5a','c5c','c8b','c8c']},
@@ -6093,11 +6206,11 @@ const LADDER={
         U:['u-varfor-faktor','u-felet-procent'], X:['c23d','c23e']},
   s241:{E:[['b-lg',[1]],['b-10x',[2]]], C:[['b-10x',[3]]], A:[['a-241',[3]]],
         U:['u-varfor-lg','u-felet-10x'], X:['c24d']},
-  s242:{E:[['b-lgdef',[1]]], C:[['b-lgdef',[2]],['b-lglag',[2]]], A:[['b-lglag',[3]],['a-242',[3]]],
+  s242:{E:[['b-lgdef',[1]],['s-lgekv',[1]]], C:[['b-lgdef',[2]],['s-lgekv',[2]],['b-lglag',[2]]], A:[['b-lglag',[3]],['a-242',[3]]],
         U:['u-felet-lglag','u-varfor-lg'], X:['c24a','c24b','c24c']},
   s243:{E:[['b-expvspot',[1]]], C:[['b-expvspot',[2]]], A:[['b-expek',[3]]],
         U:['u-ordna-expek','u-felet-10x'], X:['c24e']},
-  s244:{E:[['b-kol14',[1]]], C:[['b-kol14',[2]],['b-ranta',[2]]], A:[['b-ranta',[3]],['b-kol14',[3]]],
+  s244:{E:[['b-kol14',[1]],['s-halv',[1]]], C:[['b-kol14',[2]],['s-halv',[2]],['b-ranta',[2]]], A:[['b-ranta',[3]],['b-kol14',[3]]],
         U:['u-varfor-halv','u-ordna-ranta'], X:['c24f','c24g']},
   s251:{E:[['b-regmodell',[1]]], C:[['b-regmodell',[2]],['b-regtyp',[2]]], A:[['a-251',[3]]],
         U:['u-varfor-regtyp'], X:['c25b']},
@@ -6211,7 +6324,9 @@ function gradeReqs(m){
 function guideModel(G0,now){
   const G=guideState(G0), by={};
   GSECS.forEach(s=>by[s.id]={E:[],C:[],A:[],U:[],X:[]});
-  for(const e of G.log){ const b=by[e.s]; if(!b||!b[e.c]) continue; b[e.c].push(e); if(e.x&&e.ok) b.X.push(e); }
+  for(const e of G.log){ const b=by[e.s]; if(!b||!b[e.c]) continue;
+    const c = e.c!=='U' && /^u-/.test(e.k) ? 'U' : e.c;   // förståelsefråga i stället för uträkning: räknas som förståelse, inte som E/C/A
+    b[c].push(e); if(e.x&&e.ok) b.X.push(e); }
   const secs={};
   GSECS.forEach(s=>{ secs[s.id]=Object.assign({id:s.id,title:s.title,chap:s.chap,page:s.page,learn:s.learn}, secModel(s.id,by[s.id],now)); });
   const lvs=GSECS.map(s=>secs[s.id].lv);
@@ -7802,7 +7917,7 @@ function startGuide(plan){
 }
 // Loggar ett svar till guiden, från alla lägen. Ledtråd = inte bevisat.
 function gLogAnswer(t,ok){
-  let cell = R.mode==='guide' && t.g ? {s:t.g.s, c:t.g.c==='X'?'A':t.g.c, x:t.g.c==='X'||!!t.chal} : C.cellOfTask(t, R.mode==='section'&&R.sec?R.sec.id:null);
+  let cell = R.mode==='guide' && t.g ? {s:t.g.s, c:t.und?'U':t.g.c==='X'?'A':t.g.c, x:t.g.c==='X'||!!t.chal} : C.cellOfTask(t, R.mode==='section'&&R.sec?R.sec.id:null);
   if(!cell) return;
   const pr=(R.partRes||[]).find((r,i)=>r && r.res && !r.res.correct && t.parts[i] && t.parts[i].role!=='predict');
   const msg=pr&&pr.res.msg;
